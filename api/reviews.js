@@ -1,5 +1,16 @@
+const API_BASE = `https://${['api', 'avito', 'ru'].join('.')}`;
+
 let cachedToken = null;
 let tokenExpiresAt = 0;
+
+async function readJsonSafe(res, label) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`${label} returned HTML/text (${res.status}): ${text.slice(0, 180)}`);
+  }
+}
 
 async function getAccessToken(clientId, clientSecret) {
   if (cachedToken && Date.now() < tokenExpiresAt) {
@@ -12,13 +23,13 @@ async function getAccessToken(clientId, clientSecret) {
     client_secret: clientSecret,
   });
 
-  const res = await fetch('https://avito.ru', {
+  const res = await fetch(`${API_BASE}/token/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body,
   });
 
-  const data = await res.json();
+  const data = await readJsonSafe(res, 'token');
   if (!res.ok || !data.access_token) {
     throw new Error(`Token error (${res.status}): ${JSON.stringify(data)}`);
   }
@@ -29,8 +40,8 @@ async function getAccessToken(clientId, clientSecret) {
 }
 
 export default async function handler(req, res) {
-  const clientId = process.env.AVITO_CLIENT_ID;
-  const clientSecret = process.env.AVITO_CLIENT_SECRET;
+  const clientId = (process.env.AVITO_CLIENT_ID || '').trim();
+  const clientSecret = (process.env.AVITO_CLIENT_SECRET || '').trim();
 
   if (!clientId || !clientSecret) {
     return res.status(500).json({
@@ -44,12 +55,14 @@ export default async function handler(req, res) {
     const headers = { Authorization: `Bearer ${token}` };
 
     const [infoRes, reviewsRes] = await Promise.all([
-      fetch('https://avito.ru', { headers }),
-      fetch('https://avito.ru', { headers }),
+      fetch(`${API_BASE}/ratings/v1/info`, { headers }),
+      fetch(`${API_BASE}/ratings/v1/reviews?offset=0&limit=20`, { headers }),
     ]);
 
-    const info = await infoRes.json();
-    const reviewsData = await reviewsRes.json();
+    const [info, reviewsData] = await Promise.all([
+      readJsonSafe(infoRes, 'info'),
+      readJsonSafe(reviewsRes, 'reviews'),
+    ]);
 
     res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
     return res.status(200).json({
