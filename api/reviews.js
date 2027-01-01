@@ -25,19 +25,17 @@ export default async function handler(req, res) {
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0 Safari/537.36",
         "Accept-Language": "ru,en;q=0.9",
       },
-      // можно добавить proxy/timeout при желании
     }).then(r => r.text());
 
     // ========== Грубый парсинг =========
     // 1) Пытаемся найти JSON внутри <script> с ключами "review" / "reviews"
-    const scriptMatches = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+    const scriptMatches = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
     let reviews = [];
     for (const m of scriptMatches) {
       const body = m[1];
       if (!/review/i.test(body)) continue;
       try {
-        // Извлекаем JSON-объекты
-        const jsonCandidates = body.match(/\\{[\\s\\S]*\\}/g) || [];
+        const jsonCandidates = body.match(/\{[\s\S]*\}/g) || [];
         for (const jc of jsonCandidates) {
           if (!/review/i.test(jc)) continue;
           const maybe = JSON.parse(safeJson(jc));
@@ -55,7 +53,7 @@ export default async function handler(req, res) {
 
     // 2) Фолбэк: очень простой парсинг текста (например, meta description)
     if (!reviews.length) {
-      const fallback = [...html.matchAll(/<meta\\s+name="description"\\s+content="([^"]+)"/i)];
+      const fallback = [...html.matchAll(/<meta\s+name="description"\s+content="([^"]+)"/i)];
       if (fallback.length) {
         reviews.push({
           author: "Avito",
@@ -126,7 +124,7 @@ function extractReviewsFromJson(obj) {
 function normalizeReview(r) {
   const clean = (s) =>
     String(s || "")
-      .replace(/\\s+/g, " ")
+      .replace(/\s+/g, " ")
       .replace(/&quot;|&laquo;|&raquo;/g, '"')
       .trim();
 
