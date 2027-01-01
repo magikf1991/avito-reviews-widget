@@ -53,7 +53,7 @@ export default async function handler(req, res) {
 
     // 2) Фолбэк: очень простой парсинг текста (например, meta description)
     if (!reviews.length) {
-      const fallback = [...html.matchAll(/<meta\s+name="description"\s+content="([^"]+)"/i)];
+      const fallback = [...html.matchAll(/<meta\s+name="description"\s+content="([^"]+)"/gi)];
       if (fallback.length) {
         reviews.push({
           author: "Avito",
