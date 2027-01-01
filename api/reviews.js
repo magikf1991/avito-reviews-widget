@@ -96,7 +96,7 @@ export default async function handler(req, res) {
         images: (r.images || []).map((img) => pickImageUrl(img.sizes)).filter(Boolean),
       }));
 
-    res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
+    res.setHeader('Cache-Control', 's-maxage=172800, stale-while-revalidate=3600');
     return res.status(200).json({
       ok: true,
       profileUrl: PUBLIC_PROFILE_URL,
